@@ -118,6 +118,13 @@ namespace RainbowMage.OverlayPlugin
             dispatcher.RegisterHandler(name, handler);
         }
 
+        // For handlers that act on the game or on this PC: WebSocket clients on other
+        // machines are refused, everything on this PC keeps calling them as before.
+        protected void RegisterLocalEventHandler(string name, Func<JObject, JToken> handler)
+        {
+            dispatcher.RegisterHandler(name, handler, true);
+        }
+
         protected void DispatchEvent(JObject e)
         {
             dispatcher.DispatchEvent(e);

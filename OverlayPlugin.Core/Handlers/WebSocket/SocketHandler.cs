@@ -10,12 +10,14 @@ namespace RainbowMage.OverlayPlugin.Handlers.WebSocket;
 internal class SocketHandler : Handler, ISocketHandler
 {
     private OverlaySession Session { get; }
+    protected override bool IsLocalCaller { get; }
 
     public SocketHandler(
-        ILogger logger, EventDispatcher eventDispatcher, OverlaySession session) : base(
+        ILogger logger, EventDispatcher eventDispatcher, OverlaySession session, bool localCaller) : base(
         "WSHandler", logger, eventDispatcher)
     {
         Session = session;
+        IsLocalCaller = localCaller;
     }
         
     protected override void Send(JObject e) => Session.SendTextAsync(e.ToString(Formatting.None));

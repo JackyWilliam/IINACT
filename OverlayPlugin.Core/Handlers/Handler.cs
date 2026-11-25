@@ -23,6 +23,11 @@ internal abstract class Handler : IHandler, IEventReceiver
     protected abstract void Send(JObject data);
     public void HandleEvent(JObject e) => Send(e);
 
+    // False only for a WebSocket client on another machine; IPC subscribers are other
+    // plugins in this game process.
+    protected virtual bool IsLocalCaller => true;
+    private bool refusalLogged;
+
     public void DataReceived(JObject data)
     {
         if (!data.ContainsKey("call")) return;
@@ -59,7 +64,7 @@ internal abstract class Handler : IHandler, IEventReceiver
                 {
                     try
                     {
-                        var response = Dispatcher.CallHandler(data);
+                        var response = Dispatcher.CallHandlerFrom(data, IsLocalCaller);
 
                         if (response != null && response.Type != JTokenType.Object)
                             throw new Exception("Handler response must be an object or null");
@@ -76,6 +81,19 @@ internal abstract class Handler : IHandler, IEventReceiver
                         
                         Send(jObject);
                     }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        // Answer rather than stay silent, so the page's promise settles and
+                        // says why. Logged once per connection: a device that keeps trying
+                        // must not be able to flood the log.
+                        if (!refusalLogged)
+                        {
+                            refusalLogged = true;
+                            Logger.Log(LogLevel.Warning, "{0}: refused a call from another device. {1}", Name, ex.Message);
+                        }
+
+                        Send(Refusal(data, ex.Message));
+                    }
                     catch (Exception ex)
                     {
                         Logger.Log(LogLevel.Error, Resources.WSHandlerException, ex);
@@ -83,6 +101,15 @@ internal abstract class Handler : IHandler, IEventReceiver
                 });
                 break;
         }
+    }
+
+    // The same shape handlers use to report their own failures: "$error", with the request's
+    // sequence number so the caller can match the reply to its promise.
+    internal static JObject Refusal(JObject request, string reason)
+    {
+        var refusal = new JObject { ["$error"] = reason };
+        if (request.ContainsKey("rseq")) refusal["rseq"] = request["rseq"];
+        return refusal;
     }
 
     public virtual void Dispose() => Dispatcher.UnsubscribeAll(this);

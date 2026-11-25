@@ -102,7 +102,8 @@ namespace RainbowMage.OverlayPlugin.EventSources
                 return null;
             });
 
-            RegisterEventHandler("openWebsiteWithWS", (msg) =>
+            // Starts a process from a string the caller supplies; never for another device.
+            RegisterLocalEventHandler("openWebsiteWithWS", (msg) =>
             {
                 var result = new JObject();
 

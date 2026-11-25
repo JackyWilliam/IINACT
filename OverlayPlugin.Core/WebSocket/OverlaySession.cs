@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using NetCoreServer;
@@ -28,7 +29,7 @@ internal class OverlaySession : WsSession
         switch (request.Url)
         {
             case "/ws":
-                Handler = new SocketHandler(Logger, Dispatcher, this);
+                Handler = new SocketHandler(Logger, Dispatcher, this, IsLocalPeer(Socket?.RemoteEndPoint, Socket?.LocalEndPoint));
                 break;
             case "/MiniParse":
             case "/BeforeLogLineRead":
@@ -56,5 +57,20 @@ internal class OverlaySession : WsSession
     {
         Handler?.OnError(error);
     }
+
+    // On this PC: a loopback peer, or one connecting from the very address it connected to
+    // (a browser here opening the PC's own network address). Another machine cannot complete
+    // a handshake from either. An unknown peer counts as remote.
+    internal static bool IsLocalPeer(EndPoint? remote, EndPoint? local)
+    {
+        if (remote is not IPEndPoint remoteEndPoint) return false;
+        var address = Unmap(remoteEndPoint.Address);
+        if (IPAddress.IsLoopback(address)) return true;
+        return local is IPEndPoint localEndPoint && address.Equals(Unmap(localEndPoint.Address));
+    }
+
+    // A dual-stack listener reports IPv4 peers as ::ffff:a.b.c.d.
+    private static IPAddress Unmap(IPAddress address)
+        => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
 }
     

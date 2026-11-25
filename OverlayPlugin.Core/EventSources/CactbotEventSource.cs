@@ -153,7 +153,8 @@ public class CactbotEventSource : EventSourceBase
                 return null;
             }
         });
-        RegisterEventHandler("cactbotChooseDirectory", (_) =>
+        // Opens a folder picker over the game; another device must not be able to pop it up.
+        RegisterLocalEventHandler("cactbotChooseDirectory", (_) =>
         {
             var ret = new JObject();
             var data = ChooseDirectory();

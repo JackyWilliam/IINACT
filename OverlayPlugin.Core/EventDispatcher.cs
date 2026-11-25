@@ -11,6 +11,10 @@ namespace RainbowMage.OverlayPlugin
         private Dictionary<string, Func<JObject, JToken>> handlers;
         private Dictionary<string, List<IEventReceiver>> eventFilter;
         private Dictionary<string, Func<JObject>> stateCallbacks;
+        // Handlers that act on the game or on this PC instead of reading from them. The
+        // WebSocket has no authentication, so once it listens beyond loopback any device on
+        // the network could otherwise send game commands; these stay with callers on this PC.
+        private readonly HashSet<string> localOnlyHandlers = new HashSet<string>();
 
         public EventDispatcher(TinyIoCContainer container)
         {
@@ -34,6 +38,24 @@ namespace RainbowMage.OverlayPlugin
             }
 
             handlers[name] = handler;
+        }
+
+        public void RegisterHandler(string name, Func<JObject, JToken> handler, bool localOnly)
+        {
+            RegisterHandler(name, handler);
+            if (!localOnly) return;
+            lock (localOnlyHandlers)
+            {
+                localOnlyHandlers.Add(name);
+            }
+        }
+
+        public bool IsLocalOnly(string name)
+        {
+            lock (localOnlyHandlers)
+            {
+                return localOnlyHandlers.Contains(name);
+            }
         }
 
         public void RegisterEventTypes(List<string> names)
@@ -138,12 +160,27 @@ namespace RainbowMage.OverlayPlugin
             }
         }
 
+        // In-process callers (embedded overlays, IPC, the ACT host bridge) are on this PC.
+        // This stays the only method named CallHandler: it is looked up by name through
+        // reflection, which an overload would make ambiguous.
         public JToken CallHandler(JObject e)
+        {
+            return CallHandlerFrom(e, true);
+        }
+
+        // localCaller is false only for a WebSocket client connecting from another machine.
+        public JToken CallHandlerFrom(JObject e, bool localCaller)
         {
             var handlerName = e["call"].ToString();
             if (!handlers.ContainsKey(handlerName))
             {
                 throw new Exception(string.Format(Resources.MissingHandlerError, handlerName));
+            }
+
+            if (!localCaller && IsLocalOnly(handlerName))
+            {
+                throw new UnauthorizedAccessException(
+                    "The \"" + handlerName + "\" call is only available to overlays running on the same PC as the game.");
             }
 
             var result = handlers[handlerName](e);
