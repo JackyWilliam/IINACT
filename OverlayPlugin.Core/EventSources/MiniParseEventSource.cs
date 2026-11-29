@@ -392,6 +392,12 @@ namespace RainbowMage.OverlayPlugin.EventSources
                         ActGlobals.oFormActMain.ActiveZone.ActiveEncounter,
                         allies,
                         "");
+                    // Only what overlays are shown changes; ACT's own zone record keeps the
+                    // parser's name, which the rest of the plugin compares against.
+                    if (exportValuePair.Key == "CurrentZoneName")
+                    {
+                        value = OverlayZoneNames.ForOverlay(value);
+                    }
                     encounterDict.Add(exportValuePair.Key, value);
                 }
                 catch (Exception e)

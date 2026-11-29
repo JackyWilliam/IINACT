@@ -69,6 +69,10 @@ namespace RainbowMage.OverlayPlugin.EventSources
 
                 var charID = repository.GetPlayerID();
                 var charName = repository.GetPlayerName();
+                // ACT's name for the player is "YOU" and is skipped below, so the host's name
+                // comes first; without it a parser started in game sent no event here.
+                if (string.IsNullOrWhiteSpace(charName))
+                    charName = OverlayPrimaryPlayer.Name;
                 if (string.IsNullOrWhiteSpace(charName))
                     charName = ActGlobals.charName;
                 if (charID != 0 && !string.IsNullOrWhiteSpace(charName) &&
