@@ -8,11 +8,15 @@ internal static class ZoneDownSignatureResolver
     // 7.58 (2026.11.03, shared by CN and Global) still uses these call sites: upstream
     // IINACT 2.10.3.12 keeps the same pattern, and the CN 7.58 ffxiv_dx11.exe has exactly
     // three hits for each variant with the same third target (RVA 0x1D68850).
+    // 7.58h (2026.11.25: Global 7.58 hotfix, CN 7.59, KR) is again one build for all regions.
+    // Upstream IINACT 2.10.4.0 targets it with the unchanged first pattern, and a Global
+    // client's log shows the old pre-7.57 pattern no longer matches there.
     private static readonly HashSet<string> Patch757CallSiteVersions =
     [
         "2026.10.06.0000.0000",
         "2026.10.16.0000.0000",
         "2026.11.03.0000.0000",
+        "2026.11.25.0000.0000",
     ];
 
     internal static nint Resolve(string version, Func<string, int, nint[]> scan)

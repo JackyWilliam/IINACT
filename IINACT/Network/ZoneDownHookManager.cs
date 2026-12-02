@@ -22,6 +22,10 @@ public unsafe class ZoneDownHookManager : IDisposable
     // CN and Global share the 7.58 build number, but the CN executable keeps its key table at a
     // different RVA (0x231F9A0 vs Unscrambler's Global 0x2322350), so CN still scans it at runtime.
     private const string Game758Version = "2026.11.03.0000.0000";
+    // 7.58 hotfix on Global, 7.59 on CN: one build number again, and the 19 scrambled opcodes
+    // are the same in both regions (Unscrambler 7.58.1 vs the CN 2026.11.25 opcode dump).
+    // The CN key table address has not been measured, so CN keeps scanning it at runtime.
+    private const string Game758HotfixVersion = "2026.11.25.0000.0000";
     private readonly int[] opcodeKeyTable;
     private readonly byte[] keys = new byte[3];
     
@@ -142,7 +146,7 @@ public unsafe class ZoneDownHookManager : IDisposable
         return region == Machina.FFXIV.GameRegion.Chinese &&
                (version == Chinese755HotfixGameVersion || version == Game756Version ||
                 version == Game756HotfixVersion || version == Game757Version ||
-                version == Game758Version) &&
+                version == Game758Version || version == Game758HotfixVersion) &&
                VersionConstants.Constants.TryGetValue(version, out var bundled) &&
                bundled.OpcodeKeyTableSize == opcodeKeyTableSize &&
                bundled.ObfuscatedOpcodes.Count == 19 &&
@@ -202,7 +206,7 @@ public unsafe class ZoneDownHookManager : IDisposable
         int opcodeKeyTableSize)
     {
         var bundled = VersionConstants.ForGameVersion(version);
-        // Verified CN 7.55h1/7.56/7.56h1/7.57/7.58 opcodes match Global, but executable RVAs do not.
+        // Verified CN 7.55h1/7.56/7.56h1/7.57/7.58/7.59 opcodes match Global, but executable RVAs do not.
         // ZoneDown only needs those opcodes and the key table discovered from the running process.
         return new VersionConstants
         {
