@@ -785,6 +785,14 @@ public class CactbotEventSource : EventSourceBase
     private JObject FetchUserFiles(JObject msg)
     {
         var overlayName = msg.ContainsKey("overlayName") ? msg["overlayName"].ToString() : null;
+        // The name becomes part of a path and has to stay a plain folder name. Windows also
+        // drops trailing dots and spaces.
+        if (!string.IsNullOrEmpty(overlayName) &&
+            (overlayName.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || overlayName.Trim(' ', '.').Length == 0))
+        {
+            throw new ArgumentException("The overlay name is not a folder name.");
+        }
+
         GetUserConfigDirAndFiles(overlayName, out var configDir, out var userFiles);
 
         var response = new JObject

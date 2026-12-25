@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Advanced_Combat_Tracker;
 using Newtonsoft.Json.Linq;
-using RainbowMage.OverlayPlugin.WebSocket;
 
 namespace RainbowMage.OverlayPlugin.EventSources
 {
@@ -102,46 +101,8 @@ namespace RainbowMage.OverlayPlugin.EventSources
                 return null;
             });
 
-            // Starts a process from a string the caller supplies; never for another device.
-            RegisterLocalEventHandler("openWebsiteWithWS", (msg) =>
-            {
-                var result = new JObject();
-
-                if (!msg.ContainsKey("url"))
-                {
-                    Log(LogLevel.Error,
-                        "Called openWebsiteWithWS handler without specifying a URL (\"url\" property is missing).");
-                    result["$error"] =
-                        "Called openWebsiteWithWS handler without specifying a URL (\"url\" property is missing).";
-                    return result;
-                }
-
-                var wsServer = container.Resolve<ServerController>();
-
-                if (!wsServer.Running)
-                {
-                    result["$error"] = "WSServer is not running";
-                    return result;
-                }
-
-                try
-                {
-                    var url = wsServer.GetModernUrl(msg["url"].ToString());
-                    var proc = new Process();
-                    proc.StartInfo.Verb = "open";
-                    proc.StartInfo.FileName = url;
-                    proc.Start();
-                }
-                catch (Exception ex)
-                {
-                    Log(LogLevel.Error, $"Failed to to open website: {ex}");
-                    result["$error"] = $"Failed to to open website: {ex}";
-                    return result;
-                }
-
-                result["success"] = true;
-                return result;
-            });
+            // OverlayPlugin's openWebsiteWithWS is left out on purpose: it started a process from
+            // the text it was given, and ordinary addresses never opened here.
 
             ActGlobals.oFormActMain.BeforeLogLineRead +=
                 (bool isImport, LogLineEventArgs logInfo) =>
